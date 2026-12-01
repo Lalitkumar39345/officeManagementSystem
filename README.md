@@ -10,42 +10,6 @@ A full-stack **Office Management System (OMS)** built with **React**, **TypeScri
 - **Backend:** Node.js, Express, TypeScript, `mysql2`, JWT (`jsonwebtoken`), `bcryptjs`, `cors`, `dotenv`
 - **Database:** MySQL 8.0+ / MariaDB (XAMPP compatible)
 
----
-
-## Project Structure
-
-```text
-OMS/
-├── backend/
-│   ├── src/
-│   │   ├── config/          # MySQL database connection pool
-│   │   ├── controllers/     # Request handlers for all modules
-│   │   ├── middlewares/     # JWT auth & role-based authorization
-│   │   ├── models/          # Shared TypeScript interfaces/types
-│   │   ├── routes/          # Express API route definitions
-│   │   ├── services/        # Notification service
-│   │   └── server.ts        # Express app entry point
-│   ├── .env.example         # Backend environment variable template
-│   ├── package.json
-│   └── tsconfig.json
-├── database/
-│   └── schema.sql           # MySQL schema (10 tables) & seed data
-└── frontend/
-    ├── src/
-    │   ├── api/             # Axios client with JWT interceptors
-    │   ├── components/      # Shared UI components (Navbar, Sidebar, Widgets, etc.)
-    │   ├── context/         # AuthContext
-    │   ├── layouts/         # Role-specific layouts (Admin, Manager, Employee)
-    │   ├── pages/           # Role-specific pages & internal chat
-    │   ├── App.tsx          # Application routes
-    │   └── main.tsx
-    ├── package.json
-    ├── tailwind.config.js
-    └── vite.config.ts
-```
-
----
-
 ## Core Features by Role
 
 ### Admin (`/admin`)
@@ -154,24 +118,3 @@ After importing `database/schema.sql`, you can log in with the following pre-see
 | Manager  | `manager@oms.com` | `manager123`  |
 | Employee | `alex@oms.com`    | `employee123` |
 | Employee | `sarah@oms.com`   | `employee123` |
-
----
-
-## API Overview
-
-Base URL: `http://localhost:5000/api`
-
-| Endpoint Group       | Description                                      |
-| -------------------- | ------------------------------------------------ |
-| `/api/health`        | API server health check                          |
-| `/api/auth`          | Authentication (`POST /login`)                   |
-| `/api/users`         | User profile & Admin/Manager user management     |
-| `/api/attendance`    | Punch in/out & attendance logs                   |
-| `/api/leaves`        | Leave applications & approval status updates     |
-| `/api/tasks`         | Task creation, listing, and status updates       |
-| `/api/clients`       | Admin-only client directory CRUD                 |
-| `/api/projects`      | Project management & employee assignments        |
-| `/api/announcements` | Role-targeted broadcasts                         |
-| `/api/chat`          | Direct messaging conversations & read receipts   |
-| `/api/notifications` | User notifications & read state management       |
- done 
