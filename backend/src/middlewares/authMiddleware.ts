@@ -27,7 +27,7 @@ export const authenticateToken = (
     req.user = decoded;
     next();
   } catch (error: any) {
-    res.status(403).json({
+    res.status(401).json({
       success: false,
       message: 'Invalid or expired authentication token.',
       error: error.message,

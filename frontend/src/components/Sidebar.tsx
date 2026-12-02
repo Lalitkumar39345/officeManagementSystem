@@ -14,6 +14,7 @@ import {
   MessageSquare,
   FolderGit2,
   Megaphone,
+  Video,
 } from 'lucide-react';
 
 interface NavItem {
@@ -34,6 +35,7 @@ export const Sidebar: React.FC = () => {
     { name: 'Projects & Domains', path: '/admin/projects', icon: <FolderGit2 size={20} /> },
     { name: 'Employees', path: '/admin/employees', icon: <Users size={20} /> },
     { name: 'Attendance', path: '/admin/attendance', icon: <CalendarCheck size={20} /> },
+    { name: 'Live Cameras', path: '/admin/live-cameras', icon: <Video size={20} /> },
     { name: 'Leave Requests', path: '/admin/leaves', icon: <CalendarDays size={20} /> },
     { name: 'Task Manager', path: '/admin/tasks', icon: <CheckSquare size={20} /> },
   ];
@@ -43,6 +45,7 @@ export const Sidebar: React.FC = () => {
     { name: 'Project Domains', path: '/manager/projects', icon: <FolderGit2 size={20} /> },
     { name: 'Team Directory', path: '/manager/employees', icon: <Users size={20} /> },
     { name: 'Team Attendance', path: '/manager/attendance', icon: <CalendarCheck size={20} /> },
+    { name: 'Live Cameras', path: '/manager/live-cameras', icon: <Video size={20} /> },
     { name: 'Leave Approvals', path: '/manager/leaves', icon: <CalendarDays size={20} /> },
     { name: 'Task Delegation', path: '/manager/tasks', icon: <CheckSquare size={20} /> },
   ];

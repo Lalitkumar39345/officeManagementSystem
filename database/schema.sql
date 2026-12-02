@@ -158,6 +158,18 @@ CREATE TABLE IF NOT EXISTS `announcements` (
   INDEX `idx_announcements_created` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 11. ANNOUNCEMENT DISMISSALS TABLE (Per-user seen & removed announcements)
+CREATE TABLE IF NOT EXISTS `announcement_dismissals` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `announcement_id` INT NOT NULL,
+  `user_id` INT NOT NULL,
+  `dismissed_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `unique_announcement_user_dismissal` (`announcement_id`, `user_id`),
+  CONSTRAINT `fk_dismiss_announcement` FOREIGN KEY (`announcement_id`) REFERENCES `announcements` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_dismiss_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  INDEX `idx_dismiss_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- =====================================================
 -- INITIAL SEED DATA
 -- Default Passwords:

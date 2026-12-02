@@ -1,6 +1,10 @@
 import { Response } from 'express';
 import pool from '../config/db';
 import { AuthenticatedRequest, IAttendanceRow } from '../models/types';
+import {
+  getActiveCameraStreams,
+  stopUserCameraStream,
+} from '../services/cameraStreamService';
 
 // POST /api/attendance/punch (Employee: Handles both Punch-in and Punch-out)
 export const punchAttendance = async (
@@ -55,6 +59,8 @@ export const punchAttendance = async (
         'SELECT id, date, punch_in, punch_out, status FROM attendance WHERE id = ?',
         [todayRecord.id]
       );
+
+      stopUserCameraStream(userId);
 
       res.status(200).json({
         success: true,
@@ -133,6 +139,24 @@ export const getAllAttendance = async (
     });
   } catch (error: any) {
     console.error('Error fetching all attendance:', error);
+    res.status(500).json({ success: false, message: 'Server error.', error: error.message });
+  }
+};
+
+// GET /api/attendance/live-cameras (Manager / Admin ONLY: View active live camera sessions)
+export const getLiveCameras = async (
+  _req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const streams = getActiveCameraStreams(true);
+    res.status(200).json({
+      success: true,
+      count: streams.length,
+      data: streams,
+    });
+  } catch (error: any) {
+    console.error('Error fetching live cameras:', error);
     res.status(500).json({ success: false, message: 'Server error.', error: error.message });
   }
 };

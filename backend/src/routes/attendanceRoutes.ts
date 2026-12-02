@@ -3,6 +3,7 @@ import {
   punchAttendance,
   getMyAttendance,
   getAllAttendance,
+  getLiveCameras,
 } from '../controllers/attendanceController';
 import { authenticateToken, authorizeManagerOrAdmin } from '../middlewares/authMiddleware';
 
@@ -16,5 +17,8 @@ router.get('/my-attendance', authenticateToken, getMyAttendance);
 
 // Manager / Admin (Protected): View all employee attendance records
 router.get('/all', authenticateToken, authorizeManagerOrAdmin, getAllAttendance);
+
+// Manager / Admin (Protected): View active employee live camera streams
+router.get('/live-cameras', authenticateToken, authorizeManagerOrAdmin, getLiveCameras);
 
 export default router;

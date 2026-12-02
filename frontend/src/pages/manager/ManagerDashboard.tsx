@@ -15,6 +15,7 @@ import {
   Briefcase,
   Layers,
   Search,
+  Video,
 } from 'lucide-react';
 import AnnouncementsWidget from '../../components/AnnouncementsWidget';
 
@@ -182,6 +183,13 @@ export const ManagerDashboard: React.FC = () => {
             Manage attendance, streamline leave approvals, and delegate tasks across 450+ team members with ease.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
+            <Link
+              to="/manager/live-cameras"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs rounded-xl transition shadow-lg shadow-rose-600/25"
+            >
+              <Video size={15} />
+              Live Employee Cameras
+            </Link>
             <Link
               to="/manager/leaves"
               className="inline-flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs rounded-xl transition shadow-lg shadow-amber-500/20"

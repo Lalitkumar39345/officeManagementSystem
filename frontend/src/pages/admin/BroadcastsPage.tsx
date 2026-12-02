@@ -44,7 +44,7 @@ export const BroadcastsPage: React.FC = () => {
   const fetchAnnouncements = async () => {
     try {
       setLoading(true);
-      const res = await api.get('/announcements');
+      const res = await api.get('/announcements?includeDismissed=true');
       setAnnouncements(res.data.data || []);
     } catch (err: any) {
       console.error('Failed to load announcements', err);

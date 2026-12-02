@@ -2,13 +2,11 @@ import React, { useState, useEffect } from 'react';
 import api from '../api/client';
 import {
   Megaphone,
-  AlertTriangle,
-  Sparkles,
-  Info,
   Calendar,
   User,
-  ChevronRight,
   ShieldAlert,
+  X,
+  CheckCheck,
 } from 'lucide-react';
 
 export interface Announcement {
@@ -34,6 +32,8 @@ export const AnnouncementsWidget: React.FC<AnnouncementsWidgetProps> = ({
 }) => {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [dismissingId, setDismissingId] = useState<number | null>(null);
+  const [clearingAll, setClearingAll] = useState<boolean>(false);
 
   useEffect(() => {
     const fetchAnnouncements = async () => {
@@ -50,6 +50,36 @@ export const AnnouncementsWidget: React.FC<AnnouncementsWidgetProps> = ({
 
     fetchAnnouncements();
   }, []);
+
+  const handleDismiss = async (id: number) => {
+    const previous = announcements;
+    setDismissingId(id);
+    setAnnouncements((prev) => prev.filter((item) => item.id !== id));
+
+    try {
+      await api.post(`/announcements/${id}/dismiss`);
+    } catch (err) {
+      console.error('Failed to dismiss announcement', err);
+      setAnnouncements(previous);
+    } finally {
+      setDismissingId(null);
+    }
+  };
+
+  const handleDismissAll = async () => {
+    const previous = announcements;
+    setClearingAll(true);
+    setAnnouncements([]);
+
+    try {
+      await api.post('/announcements/dismiss-all');
+    } catch (err) {
+      console.error('Failed to dismiss all announcements', err);
+      setAnnouncements(previous);
+    } finally {
+      setClearingAll(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -76,13 +106,25 @@ export const AnnouncementsWidget: React.FC<AnnouncementsWidgetProps> = ({
             <ShieldAlert size={20} className="text-white" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-white text-rose-700">
-                Urgent Alert
-              </span>
-              <span className="text-xs text-rose-100 font-medium">
-                From {urgentAnnouncement.sender_name || 'Admin'}
-              </span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-white text-rose-700">
+                  Urgent Alert
+                </span>
+                <span className="text-xs text-rose-100 font-medium">
+                  From {urgentAnnouncement.sender_name || 'Admin'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleDismiss(urgentAnnouncement.id)}
+                disabled={dismissingId === urgentAnnouncement.id}
+                title="Mark as seen & remove"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold transition shrink-0"
+              >
+                <X size={13} />
+                <span>Remove</span>
+              </button>
             </div>
             <h4 className="font-extrabold text-sm sm:text-base mt-1">
               {urgentAnnouncement.title}
@@ -97,7 +139,7 @@ export const AnnouncementsWidget: React.FC<AnnouncementsWidgetProps> = ({
       {/* Official Notice Board Card */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
         {showHeader && (
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 mb-4">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                 <Megaphone size={18} />
@@ -111,9 +153,20 @@ export const AnnouncementsWidget: React.FC<AnnouncementsWidgetProps> = ({
                 </p>
               </div>
             </div>
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">
-              {announcements.length} active
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">
+                {announcements.length} active
+              </span>
+              <button
+                type="button"
+                onClick={handleDismissAll}
+                disabled={clearingAll}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 transition"
+              >
+                <CheckCheck size={13} />
+                <span>{clearingAll ? 'Removing...' : 'Clear All Seen'}</span>
+              </button>
+            </div>
           </div>
         )}
 
@@ -171,11 +224,21 @@ export const AnnouncementsWidget: React.FC<AnnouncementsWidgetProps> = ({
                   {item.message}
                 </p>
 
-                <div className="mt-2.5 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-400">
+                <div className="mt-2.5 pt-2 border-t border-slate-200/60 flex items-center justify-between gap-2 text-[11px] text-slate-400">
                   <span className="flex items-center gap-1">
                     <User size={11} className="text-slate-400" />
                     Sent by: <span className="font-semibold text-slate-600">{item.sender_name || 'Admin'}</span>
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => handleDismiss(item.id)}
+                    disabled={dismissingId === item.id}
+                    title="Seen — Remove from my notices"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 hover:border-rose-200 font-semibold transition"
+                  >
+                    <X size={12} />
+                    <span>Mark Seen &amp; Remove</span>
+                  </button>
                 </div>
               </div>
             );

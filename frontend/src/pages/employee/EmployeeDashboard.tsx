@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { useCameraStream } from '../../context/CameraStreamContext';
 import {
   Clock,
   CheckCircle2,
@@ -10,6 +11,8 @@ import {
   CheckSquare,
   ArrowRight,
   Sparkles,
+  Video,
+  VideoOff,
 } from 'lucide-react';
 import AnnouncementsWidget from '../../components/AnnouncementsWidget';
 
@@ -23,6 +26,7 @@ interface AttendanceRecord {
 
 export const EmployeeDashboard: React.FC = () => {
   const { user } = useAuth();
+  const { cameraActive, cameraStatus, cameraError, startCamera, stopCamera } = useCameraStream();
   const [todayAttendance, setTodayAttendance] = useState<AttendanceRecord | null>(null);
   const [punchLoading, setPunchLoading] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
@@ -73,6 +77,13 @@ export const EmployeeDashboard: React.FC = () => {
       const res = await api.post('/attendance/punch');
       setMessage({ text: res.data.message, type: 'success' });
       setTodayAttendance(res.data.data);
+
+      if (res.data.action === 'punch-in') {
+        await startCamera(res.data.data?.punch_in || null);
+      } else if (res.data.action === 'punch-out') {
+        stopCamera();
+      }
+
       fetchAttendanceStatus();
     } catch (err: any) {
       const errorMsg =
@@ -166,6 +177,51 @@ export const EmployeeDashboard: React.FC = () => {
               <AlertCircle size={16} className="text-rose-400 shrink-0" />
             )}
             <span>{message.text}</span>
+          </div>
+        )}
+
+        {/* Camera Monitoring Status (shown while punched in) */}
+        {isPunchedIn && !isPunchedOut && (
+          <div
+            className={`mt-3 p-3 rounded-xl text-xs font-medium flex flex-wrap items-center justify-between gap-3 ${
+              cameraActive
+                ? 'bg-emerald-500/15 text-emerald-100 border border-emerald-400/30'
+                : cameraStatus === 'starting'
+                ? 'bg-indigo-500/20 text-indigo-100 border border-indigo-400/30'
+                : 'bg-amber-500/20 text-amber-100 border border-amber-400/30'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {cameraActive ? (
+                <>
+                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" />
+                  <Video size={15} className="text-emerald-300 shrink-0" />
+                  <span>
+                    Work camera is ON &bull; Live view is streaming to Manager and Admin only.
+                  </span>
+                </>
+              ) : cameraStatus === 'starting' ? (
+                <>
+                  <Video size={15} className="text-indigo-300 shrink-0" />
+                  <span>Starting work camera...</span>
+                </>
+              ) : (
+                <>
+                  <VideoOff size={15} className="text-amber-300 shrink-0" />
+                  <span>{cameraError || 'Camera is currently inactive.'}</span>
+                </>
+              )}
+            </div>
+
+            {!cameraActive && cameraStatus !== 'starting' && (
+              <button
+                type="button"
+                onClick={() => startCamera(todayAttendance?.punch_in || null)}
+                className="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition"
+              >
+                Enable Camera
+              </button>
+            )}
           </div>
         )}
       </div>

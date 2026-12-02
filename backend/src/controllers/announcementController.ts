@@ -1,7 +1,33 @@
 import { Response } from 'express';
 import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import pool from '../config/db';
-import { AuthenticatedRequest, IAnnouncementRow } from '../models/types';
+import { AuthenticatedRequest } from '../models/types';
+
+let dismissalTableReady = false;
+
+const ensureDismissalTable = async (): Promise<void> => {
+  if (dismissalTableReady) return;
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS announcement_dismissals (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      announcement_id INT NOT NULL,
+      user_id INT NOT NULL,
+      dismissed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY unique_announcement_user_dismissal (announcement_id, user_id),
+      CONSTRAINT fk_dismiss_announcement FOREIGN KEY (announcement_id) REFERENCES announcements (id) ON DELETE CASCADE,
+      CONSTRAINT fk_dismiss_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+      INDEX idx_dismiss_user (user_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+  dismissalTableReady = true;
+};
+
+const getTargetFilterForRole = (role?: string): string => {
+  if (role === 'admin') return "('all', 'employee', 'manager')";
+  if (role === 'manager') return "('all', 'manager')";
+  if (role === 'employee') return "('all', 'employee')";
+  return "('all')";
+};
 
 // POST /api/announcements (Admin only: Broadcast message to all employees, managers, or everyone)
 export const createAnnouncement = async (
@@ -107,40 +133,56 @@ export const createAnnouncement = async (
   }
 };
 
-// GET /api/announcements (Fetch announcements visible to user role)
+// GET /api/announcements (Fetch announcements visible to user role, excluding dismissed ones)
 export const getAnnouncements = async (
   req: AuthenticatedRequest,
   res: Response
 ): Promise<void> => {
   try {
+    await ensureDismissalTable();
+
+    const userId = req.user?.id;
     const userRole = req.user?.role;
+    const includeDismissed = userRole === 'admin' && req.query.includeDismissed === 'true';
+    const targetFilter = getTargetFilterForRole(userRole);
 
-    let targetFilter = "('all')";
-    if (userRole === 'admin') {
-      targetFilter = "('all', 'employee', 'manager')";
-    } else if (userRole === 'manager') {
-      targetFilter = "('all', 'manager')";
-    } else if (userRole === 'employee') {
-      targetFilter = "('all', 'employee')";
-    }
+    const query = includeDismissed
+      ? `SELECT 
+          a.id, 
+          a.sender_id, 
+          a.title, 
+          a.message, 
+          a.target_role, 
+          a.priority, 
+          a.created_at,
+          u.name AS sender_name,
+          u.email AS sender_email
+         FROM announcements a
+         JOIN users u ON a.sender_id = u.id
+         WHERE a.target_role IN ${targetFilter}
+         ORDER BY a.created_at DESC
+         LIMIT 30`
+      : `SELECT 
+          a.id, 
+          a.sender_id, 
+          a.title, 
+          a.message, 
+          a.target_role, 
+          a.priority, 
+          a.created_at,
+          u.name AS sender_name,
+          u.email AS sender_email
+         FROM announcements a
+         JOIN users u ON a.sender_id = u.id
+         LEFT JOIN announcement_dismissals ad
+           ON a.id = ad.announcement_id AND ad.user_id = ?
+         WHERE a.target_role IN ${targetFilter}
+           AND ad.id IS NULL
+         ORDER BY a.created_at DESC
+         LIMIT 30`;
 
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT 
-        a.id, 
-        a.sender_id, 
-        a.title, 
-        a.message, 
-        a.target_role, 
-        a.priority, 
-        a.created_at,
-        u.name AS sender_name,
-        u.email AS sender_email
-       FROM announcements a
-       JOIN users u ON a.sender_id = u.id
-       WHERE a.target_role IN ${targetFilter}
-       ORDER BY a.created_at DESC
-       LIMIT 30`
-    );
+    const params = includeDismissed ? [] : [userId];
+    const [rows] = await pool.query<RowDataPacket[]>(query, params);
 
     res.status(200).json({
       success: true,
@@ -149,6 +191,81 @@ export const getAnnouncements = async (
     });
   } catch (error: any) {
     console.error('Error fetching announcements:', error);
+    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+  }
+};
+
+// POST /api/announcements/:id/dismiss (Employee / Manager / Admin: Mark seen & remove from own view)
+export const dismissAnnouncement = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    await ensureDismissalTable();
+
+    const userId = req.user?.id;
+    const announcementId = Number(req.params.id);
+
+    if (!userId || !announcementId || Number.isNaN(announcementId)) {
+      res.status(400).json({ success: false, message: 'Invalid announcement ID.' });
+      return;
+    }
+
+    const [exists] = await pool.query<RowDataPacket[]>(
+      'SELECT id FROM announcements WHERE id = ? LIMIT 1',
+      [announcementId]
+    );
+
+    if (exists.length === 0) {
+      res.status(404).json({ success: false, message: 'Announcement not found.' });
+      return;
+    }
+
+    await pool.query(
+      'INSERT IGNORE INTO announcement_dismissals (announcement_id, user_id) VALUES (?, ?)',
+      [announcementId, userId]
+    );
+
+    res.status(200).json({
+      success: true,
+      message: 'Announcement removed from your notice board.',
+    });
+  } catch (error: any) {
+    console.error('Error dismissing announcement:', error);
+    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+  }
+};
+
+// POST /api/announcements/dismiss-all (Remove all currently visible announcements from own view)
+export const dismissAllAnnouncements = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    await ensureDismissalTable();
+
+    const userId = req.user?.id;
+    const targetFilter = getTargetFilterForRole(req.user?.role);
+
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Unauthorized' });
+      return;
+    }
+
+    await pool.query(
+      `INSERT IGNORE INTO announcement_dismissals (announcement_id, user_id)
+       SELECT a.id, ?
+       FROM announcements a
+       WHERE a.target_role IN ${targetFilter}`,
+      [userId]
+    );
+
+    res.status(200).json({
+      success: true,
+      message: 'All announcements removed from your notice board.',
+    });
+  } catch (error: any) {
+    console.error('Error dismissing all announcements:', error);
     res.status(500).json({ success: false, message: 'Server error', error: error.message });
   }
 };

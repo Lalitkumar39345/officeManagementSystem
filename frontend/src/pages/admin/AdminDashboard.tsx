@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/client';
-import { Users, CalendarCheck, CalendarDays, CheckSquare, ArrowUpRight, TrendingUp, Megaphone } from 'lucide-react';
+import { Users, CalendarCheck, CalendarDays, CheckSquare, ArrowUpRight, TrendingUp, Megaphone, Video } from 'lucide-react';
 import AnnouncementsWidget from '../../components/AnnouncementsWidget';
 
 export const AdminDashboard: React.FC = () => {
@@ -101,6 +101,13 @@ export const AdminDashboard: React.FC = () => {
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
+          <Link
+            to="/admin/live-cameras"
+            className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-sm transition shadow-lg shadow-rose-600/30 flex items-center gap-1.5"
+          >
+            <Video size={16} />
+            <span>Live Cameras</span>
+          </Link>
           <Link
             to="/admin/broadcasts"
             className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-medium text-sm transition shadow-lg shadow-amber-600/30 flex items-center gap-1.5"

@@ -1,7 +1,9 @@
+import http from 'http';
 import express, { Application, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { testConnection } from './config/db';
+import { initCameraWebSocketServer } from './services/cameraStreamService';
 
 // Route imports
 import authRoutes from './routes/authRoutes';
@@ -90,12 +92,16 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 // ==========================================
-// Start Server & Test DB
+// Start Server, WebSocket & Test DB
 // ==========================================
-app.listen(PORT, async () => {
+const server = http.createServer(app);
+initCameraWebSocketServer(server);
+
+server.listen(PORT, async () => {
   console.log(`===============================================`);
   console.log(`🚀 OMS Backend Server running on port ${PORT}`);
   console.log(`🌐 API Base URL: http://localhost:${PORT}/api`);
+  console.log(`📷 Camera WS URL: ws://localhost:${PORT}/ws/camera`);
   console.log(`===============================================`);
   await testConnection();
 });
